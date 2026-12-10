@@ -79,5 +79,5 @@ npm run release:github-assets
 The command notarizes and staples the app, then packages that same app in a notarized DMG and an update ZIP. It writes the pair to `dist/ChatDock-<version>-darwin-<arch>-github/`. The GitHub repository is part of the signed app’s configuration for this build. Apple Development, contributor, and standalone DMG builds omit that setting.
 
 1. Build on a Mac for each architecture you plan to distribute. Check the version in `package.json` before building.
-2. Create a GitHub Release with a matching version tag, such as `v1.4.3` for version `1.4.3`. Attach the `-notarized.dmg` for first-time installs and the `-darwin-<arch>.zip` for the updater. Keep the platform and architecture in the ZIP name.
+2. Create a GitHub Release with a matching version tag, such as `v1.4.4` for version `1.4.4`. Attach `ChatDock-<version>-<arch>.dmg` for first-time installs and `ChatDock-<version>-darwin-<arch>.zip` for the updater. Keep the platform and architecture in the ZIP name.
 3. Before relying on automatic updates for users, test the transition between two official versions. Start with the first installed from the DMG. Check that the update installs and relaunches, and that your Google Chat session and screen-sharing previews still work. Keep the bundle identifier and signing team consistent across releases.

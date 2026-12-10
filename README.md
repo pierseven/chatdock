@@ -15,9 +15,9 @@ ChatDock is a macOS app for Google Chat. It keeps conversations in a dedicated w
 
 You’ll need macOS 13 Ventura or later, an internet connection, and a Google account with access to Google Chat. See [Electron’s macOS requirements](https://www.electronjs.org/blog/electron-44-0#removed-macos-12-support).
 
-**Public downloads are pending.** You can try ChatDock now by [building it from source](#build-from-source). If you already have a notarized ChatDock disk image, install it as follows.
+**[Download ChatDock](https://github.com/pierseven/chatdock/releases/latest)** from the latest GitHub release.
 
-1. Choose the `-notarized.dmg` for your Mac. Use `arm64` for Apple silicon or `x64` for Intel.
+1. Download the `.dmg` from the release’s assets. Choose `arm64` for Apple silicon or `x64` if an Intel build is available.
 2. Quit ChatDock if it’s running, then open the DMG and drag **ChatDock.app** onto **Applications**. To update an existing copy, install into the same folder and choose **Replace** when Finder asks.
 3. Eject the disk image, open ChatDock from **Applications**, and sign in to Google.
 

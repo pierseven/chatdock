@@ -28,7 +28,9 @@ async function createDiskImage() {
   if (notarize && !profile) throw new Error('Indiquez le profil de notarisation dans signing.local.json ou CHATDOCK_NOTARY_PROFILE.');
   const kind = release ? 'release' : 'apple-development';
   const prefix = `${productName}-${version}-darwin-${process.arch}`;
-  const name = `${prefix}-${notarize ? 'notarized' : kind}.dmg`;
+  const name = githubAssets
+    ? `${productName}-${version}-${process.arch}.dmg`
+    : `${prefix}-${notarize ? 'notarized' : kind}.dmg`;
   const archive = `${prefix}.zip`;
   const outputDirectory = githubAssets ? path.join(dist, `${prefix}-github`) : dist;
   if (githubAssets && fs.existsSync(outputDirectory)) {
