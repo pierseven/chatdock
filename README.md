@@ -1,3 +1,5 @@
+<img align="right" src="assets/chatdock-icon.png" alt="ChatDock app icon" width="96" height="96">
+
 # ChatDock
 
 ChatDock is a macOS app for Google Chat. It keeps conversations in a dedicated window, shows unread messages in the Dock, and opens calls in their own windows so you can keep chatting while you talk.
