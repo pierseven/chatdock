@@ -1,0 +1,26 @@
+{
+  "name": "chatdock",
+  "productName": "ChatDock",
+  "bundleIdentifier": "com.dundermifflincapital.chatdock",
+  "version": "1.4.3",
+  "license": "MIT",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "engines": {
+    "node": "24.x"
+  },
+  "chatdockSigning": {
+    "teamID": "GS79D5THLX"
+  },
+  "scripts": {
+    "test": "node --test desktop/*.test.cjs tools/*.test.cjs",
+    "bundle": "node tools/bundle.cjs",
+    "bundle:contributor": "node tools/bundle.cjs --contributor",
+    "bundle:release": "node tools/bundle.cjs --release",
+    "bundle:notarize": "node tools/bundle.cjs --notarize",
+    "dmg": "node tools/dmg.cjs",
+    "dmg:release": "node tools/dmg.cjs --release",
+    "dmg:notarize": "node tools/dmg.cjs --notarize",
+    "release:github-assets": "node tools/dmg.cjs --github-assets"
+  }
+}

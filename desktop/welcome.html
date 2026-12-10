@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>ChatDock</title>
+  <link rel="stylesheet" href="./welcome.css">
+</head>
+<body>
+  <main>
+    <section class="intro" aria-labelledby="heading">
+      <div class="identity"><img src="./icon.png" alt="" width="34" height="34"><span>ChatDock</span></div>
+      <h1 id="heading" data-text="welcomeTitle"></h1>
+      <p data-text="welcomeIntro"></p>
+      <p class="status" role="status"></p>
+      <button type="button" hidden></button>
+    </section>
+    <div class="illustration" aria-hidden="true">
+      <div class="orbit orbit-outer"></div>
+      <div class="orbit orbit-inner"></div>
+      <div class="message message-back"><i></i><i></i><i></i></div>
+      <div class="message message-front"><i></i><i></i><i></i></div>
+      <div class="indicator"></div>
+    </div>
+  </main>
+</body>
+</html>

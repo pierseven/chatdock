@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>ChatDock</title>
+  <link rel="stylesheet" href="./settings.css">
+</head>
+<body>
+  <main>
+    <header class="heading">
+      <img src="./icon.png" alt="" width="44" height="44">
+      <h1 data-text="settings"></h1>
+    </header>
+
+    <section aria-labelledby="general-heading">
+      <h2 id="general-heading" data-text="general"></h2>
+      <div class="group">
+        <label class="setting language-setting">
+          <span data-text="language"></span>
+          <span class="language-picker">
+            <select name="language">
+              <option value="system" data-text="systemLanguage"></option>
+              <option value="fr" lang="fr">Français</option>
+              <option value="en" lang="en">English</option>
+              <option value="es" lang="es">Español</option>
+              <option value="it" lang="it">Italiano</option>
+            </select>
+          </span>
+        </label>
+        <label class="setting">
+          <span data-text="openAtLogin"></span>
+          <input type="checkbox" role="switch" name="openAtLogin">
+        </label>
+        <label class="setting">
+          <span>
+            <span id="bounce-label" data-text="bounce"></span>
+            <span class="detail" id="bounce-detail" data-text="bounceDetail"></span>
+          </span>
+          <input type="checkbox" role="switch" name="bounceOnMessage" aria-labelledby="bounce-label" aria-describedby="bounce-detail">
+        </label>
+      </div>
+    </section>
+
+    <section aria-labelledby="calls-heading">
+      <h2 id="calls-heading" data-text="calls"></h2>
+      <div class="group">
+        <div class="setting call-setting">
+          <div>
+            <label id="camera-label" for="camera" data-text="camera"></label>
+            <span class="detail" data-system="camera" id="camera-status"></span>
+          </div>
+          <div class="setting-actions">
+            <button type="button" data-authorize="camera" data-text="permissionAction" aria-describedby="camera-label" hidden></button>
+            <input id="camera" type="checkbox" role="switch" name="camera" aria-describedby="camera-status">
+          </div>
+        </div>
+        <div class="setting call-setting">
+          <div>
+            <label id="microphone-label" for="microphone" data-text="microphone"></label>
+            <span class="detail" data-system="microphone" id="microphone-status"></span>
+          </div>
+          <div class="setting-actions">
+            <button type="button" data-authorize="microphone" data-text="permissionAction" aria-describedby="microphone-label" hidden></button>
+            <input id="microphone" type="checkbox" role="switch" name="microphone" aria-describedby="microphone-status">
+          </div>
+        </div>
+        <div class="setting call-setting">
+          <div>
+            <label id="screen-label" for="screenShare" data-text="screenShare"></label>
+            <span class="detail" data-system="screenShare" id="screen-status" aria-live="polite"></span>
+          </div>
+          <div class="setting-actions">
+            <button type="button" data-authorize="screenShare" data-text="permissionAction" aria-describedby="screen-label" hidden></button>
+            <input id="screenShare" type="checkbox" role="switch" name="screenShare" aria-describedby="screen-status">
+          </div>
+        </div>
+        <div class="setting call-setting">
+          <div>
+            <label id="bluetooth-label" for="bluetooth">Bluetooth</label>
+            <span class="detail" data-system="bluetooth" id="bluetooth-status"></span>
+          </div>
+          <div class="setting-actions">
+            <button type="button" data-authorize="bluetooth" data-text="permissionAction" aria-describedby="bluetooth-label" hidden></button>
+            <input id="bluetooth" type="checkbox" role="switch" name="bluetooth" aria-describedby="bluetooth-status">
+          </div>
+        </div>
+      </div>
+      <div id="preview-help" hidden>
+        <p class="note"></p>
+        <button type="button" id="screen-privacy" data-text="previewSettings"></button>
+      </div>
+      <p class="note" data-text="permissionNote"></p>
+    </section>
+
+    <p id="settings-status" role="status"></p>
+  </main>
+</body>
+</html>
