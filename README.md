@@ -2,38 +2,59 @@
 
 # ChatDock
 
-ChatDock is a macOS app for Google Chat. It keeps conversations in a dedicated window, shows unread messages in the Dock, and opens calls in their own windows so you can keep chatting while you talk.
+**Google Chat as a real Mac app.** ChatDock keeps your conversations in their own window, shows unread messages in the Dock, and keeps running when you close the window, so you never miss a message.
 
-[Install](#install) · [Troubleshooting](#troubleshooting) · [Build from source](#build-from-source) · [Contributing](#contributing) · [Package a release](#package-a-release)
+[![Latest release](https://img.shields.io/github/v/release/pierseven/chatdock?label=release)](https://github.com/pierseven/chatdock/releases/latest)
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)](#install)
+[![Apple silicon](https://img.shields.io/badge/Apple%20silicon-M1%2B-black)](#install)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+**[⬇︎ Download ChatDock for Mac](https://github.com/pierseven/chatdock/releases/latest/download/ChatDock-arm64.dmg)** · [Website](https://pierseven.app) · [Release notes](https://github.com/pierseven/chatdock/releases)
+
+![ChatDock on a Mac desktop, with a call window and an unread badge in the Dock](https://pierseven.app/assets/hero.jpg)
 
 ## Features
 
-- **Stay signed in.** ChatDock keeps your Google Chat session across launches. Closing the main window keeps the app running in the Dock.
+- **Stay signed in.** ChatDock keeps your Google Chat session across launches.
+- **Keeps running in the background.** Close the window and ChatDock stays in the Dock. Quit with ⌘Q when you mean it.
 - **See unread messages at a glance.** The Dock icon shows an unread count and can bounce when a new message arrives.
-- **Take calls in a separate window.** Use your mic and camera, and choose a screen or window to share.
-- **Make it yours.** Start ChatDock at login and choose English, French, Spanish, Italian, or your Mac’s language in **ChatDock → Settings…** (⌘,).
+- **Take calls in a separate window.** Use your mic and camera, and share a screen or a window while you keep chatting.
+- **Make it yours.** Start ChatDock at login and choose English, French, Spanish, Italian or your Mac’s language.
+- **Updates itself.** Official builds check GitHub for new versions and install them when you restart.
+
+<img src="https://pierseven.app/assets/settings.png" alt="ChatDock settings: language, open at login, Dock bounce, and camera, microphone, screen sharing and Bluetooth permissions" width="420">
 
 ## Install
 
-You’ll need macOS 13 Ventura or later, an internet connection, and a Google account with access to Google Chat. See [Electron’s macOS requirements](https://www.electronjs.org/blog/electron-44-0#removed-macos-12-support).
+**Requirements:** a Mac with Apple silicon (M1 or later), macOS 13 Ventura or later, and a Google account with access to Google Chat. Intel Macs are not supported.
 
-**[Download ChatDock](https://github.com/pierseven/chatdock/releases/latest)** from the latest GitHub release.
+1. **[Download ChatDock-arm64.dmg](https://github.com/pierseven/chatdock/releases/latest/download/ChatDock-arm64.dmg)**. This link always points to the latest version.
+2. Open the DMG and drag **ChatDock.app** onto **Applications**.
+3. Open ChatDock from **Applications** and sign in to Google.
 
-1. Download the `.dmg` from the release’s assets. Choose `arm64` for Apple silicon or `x64` if an Intel build is available.
-2. Quit ChatDock if it’s running, then open the DMG and drag **ChatDock.app** onto **Applications**. To update an existing copy, install into the same folder and choose **Replace** when Finder asks.
-3. Eject the disk image, open ChatDock from **Applications**, and sign in to Google.
+ChatDock is signed with a Developer ID and notarized by Apple, so it opens without security warnings.
 
-Official GitHub Releases builds check for updates automatically. Use **ChatDock → Check for Updates…** to check manually. When a download is ready, you can restart to apply it or continue using ChatDock and pick up the update the next time it starts.
+### Updates
+
+ChatDock checks for updates automatically. Use **ChatDock → Check for Updates…** to check manually. When an update is ready, restart to apply it, or keep working and it will be installed the next time ChatDock starts.
+
+## Privacy
+
+ChatDock has no account, no analytics and no tracking. Your messages go directly between your Mac and Google, and your session is stored only on your Mac. Read the full [privacy policy](https://pierseven.app/privacy.html).
 
 ## Troubleshooting
 
-**“Previews unavailable” when sharing your screen.** Open **ChatDock → Settings…**, enable **Screen sharing** if needed, and select **Check previews**. The result counts the screens and windows that returned a thumbnail. If previews are still unavailable, allow the installed ChatDock in **System Settings → Privacy & Security → Screen & System Audio Recording** (called **Screen Recording** on some versions of macOS), quit ChatDock, and reopen it. On macOS 15 and later, you can also try **Use the macOS picker** during a call. See [Apple’s screen recording settings guide](https://support.apple.com/guide/mac-help/control-access-screen-system-audio-recording-mchld6aa7d23/27/mac/27).
+**How do I quit ChatDock?** Closing the window keeps ChatDock running so you still get notifications. Press **⌘Q** or choose **ChatDock → Quit ChatDock**.
+
+**“Previews unavailable” when sharing your screen.** Open **ChatDock → Settings…** (⌘,), enable **Screen sharing** if needed, and select **Check previews**. If previews are still unavailable, allow ChatDock in **System Settings → Privacy & Security → Screen & System Audio Recording** (called **Screen Recording** on some versions of macOS), then quit and reopen ChatDock. On macOS 15 and later, you can also try **Use the macOS picker** during a call. See [Apple’s screen recording guide](https://support.apple.com/guide/mac-help/control-access-screen-system-audio-recording-mchld6aa7d23/27/mac/27).
 
 **Camera or microphone blocked.** Check that the device is enabled in **ChatDock → Settings…** and that ChatDock is allowed under **Camera** or **Microphone** in **System Settings → Privacy & Security**. Reopen ChatDock after changing the macOS setting.
 
+Still stuck? [Open an issue](https://github.com/pierseven/chatdock/issues/new) with your ChatDock version, macOS version, and the steps to reproduce the problem. Remove account details and conversation content from screenshots and logs.
+
 ## Build from source
 
-On a Mac, install Node.js 24 with npm and its C headers. Use a Node.js build that matches the Mac’s processor. You’ll also need Swift and Clang from Xcode or its Command Line Tools (`xcode-select --install`). Run these commands from the project root.
+On a Mac with Apple silicon, install Node.js 24 with npm and its C headers, plus Swift and Clang from Xcode or its Command Line Tools (`xcode-select --install`). Then run these commands from the project root.
 
 ```sh
 npm test
@@ -41,15 +62,13 @@ npm run bundle:contributor
 open dist/*-contributor/ChatDock.app
 ```
 
-The first build downloads the pinned Electron runtime and checks the archive against Electron’s published SHA-256 checksum. The contributor build uses an ad hoc signature and runs from `dist/` with its own local Google Chat profile. It requires no Apple Developer account. macOS may ask for permissions again after a rebuild.
+The first build downloads the pinned Electron runtime and checks it against Electron’s published SHA-256 checksum. The contributor build uses an ad hoc signature, runs from `dist/` with its own local Google Chat profile, and requires no Apple Developer account. macOS may ask for permissions again after a rebuild.
 
-Run the packaged app’s self-test against the same contributor build.
+To run the packaged app’s self-test, which checks session handling, the Dock badge and call windows with local test pages and a temporary profile:
 
 ```sh
 ./dist/*-contributor/ChatDock.app/Contents/MacOS/ChatDock --self-test
 ```
-
-The self-test checks session handling, the Dock badge, and call windows using local test pages and a temporary profile. Use **Check previews** on a Mac to verify real screen capture permissions.
 
 ### Project layout
 
@@ -62,13 +81,12 @@ The self-test checks session handling, the Dock badge, and call windows using lo
 
 ## Contributing
 
-Run `npm test` before submitting a change. For changes to calls, window behavior, or permissions, try the relevant flow in the packaged app and describe what you tested.
+Contributions are welcome. Run `npm test` before submitting a change. For changes to calls, window behavior or permissions, try the relevant flow in the packaged app and describe what you tested in your pull request.
 
 GitHub Actions runs the unit tests and builds the contributor app on macOS for pull requests and pushes to `main`. These checks use an ad hoc signature and require no project secrets.
 
-When reporting a problem, include your ChatDock version, macOS version, Mac architecture, and how you installed or built the app. Add steps to reproduce the issue and the expected and actual behavior. Remove account details and conversation content from any screenshots or logs.
-
-## Package a release
+<details>
+<summary><strong>Packaging a release (maintainers)</strong></summary>
 
 The official development and distribution builds share the bundle identifier in [package.json](package.json). The repository holds the public signing settings and a [configuration template](signing.local.example.json). Certificate selection belongs in the Git-ignored `signing.local.json`. Private keys and notarization credentials belong in the macOS keychain. Follow the [signing and notarization guide](SIGNING.md) to set up a signing Mac or to configure your own identity for a fork.
 
@@ -80,10 +98,14 @@ The official development and distribution builds share the bundle identifier in 
 | `npm run dmg:notarize` | Signs the app and DMG, submits the DMG to Apple, then staples and validates the accepted ticket. |
 | `npm run release:github-assets` | Prepares the notarized installer DMG and the update ZIP for a public GitHub Release. |
 
-Release artifacts go in `dist/`. See the [GitHub Releases instructions](SIGNING.md#prepare-a-github-release) for the repository setting and the files to attach. Build each architecture you plan to ship and install it from the DMG on a Mac of that architecture before publishing it.
+Release artifacts go in `dist/`. See the [GitHub Releases instructions](SIGNING.md#prepare-a-github-release) for the repository setting and the files to attach. Attach the installer as `ChatDock-arm64.dmg`, without a version number, so the download link on the website and in this README always points to the latest release. Install the DMG on an Apple silicon Mac before publishing it.
 
 To use the optional launcher, install Rust and Cargo, install the signed development build with `npm run bundle`, then run `cargo run --offline` from the project root.
+
+</details>
 
 ## License
 
 ChatDock is licensed under the [MIT License](LICENSE). Packaged builds include this license and the upstream Electron and Chromium license notices.
+
+ChatDock is an independent project by [Pier Seven](https://pierseven.app). It is not affiliated with, endorsed or sponsored by Google LLC. Google Chat is a trademark of Google LLC.
