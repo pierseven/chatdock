@@ -169,6 +169,12 @@ const TEXT = {
     'Tieni aperte le conversazioni in background e vedi i messaggi non letti nel Dock.',
   ],
   openingChat: ['Ouverture de Google Chat…', 'Opening Google Chat…', 'Abriendo Google Chat…', 'Apertura di Google Chat…'],
+  reconnectingChat: [
+    'Connexion à Google Chat interrompue. Reconnexion automatique en cours…',
+    'Connection to Google Chat lost. Trying to reconnect…',
+    'Se ha interrumpido la conexión con Google Chat. Intentando reconectar…',
+    'Connessione a Google Chat interrotta. Tentativo di riconnessione in corso…',
+  ],
   chatUnavailable: [
     'Google Chat est momentanément inaccessible. Vérifiez votre connexion, puis réessayez.',
     'Google Chat is temporarily unavailable. Check your connection and try again.',
@@ -176,7 +182,6 @@ const TEXT = {
     'Google Chat non è disponibile al momento. Controlla la connessione e riprova.',
   ],
   retry: ['Réessayer', 'Try again', 'Volver a intentar', 'Riprova'],
-  opening: ['Ouverture…', 'Opening…', 'Abriendo…', 'Apertura…'],
   cameraUsage: [
     'ChatDock utilise la caméra lorsque vous l’activez pour un appel Google Chat.',
     'ChatDock uses the camera when you turn it on for a Google Chat call.',

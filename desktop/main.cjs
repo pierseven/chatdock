@@ -24,6 +24,15 @@ const SIGN_IN_URL = new URL('/ServiceLogin', ACCOUNT_ORIGIN);
 SIGN_IN_URL.searchParams.set('continue', CHAT_ORIGIN + '/?referrer=2');
 const WELCOME_FILE = path.join(__dirname, 'welcome.html');
 const CONNECTION_TIMEOUT_MS = 15_000;
+const FIRST_RETRY_MS = 2_000;
+const MAX_RETRY_MS = 30_000;
+const TRANSIENT_NETWORK_ERRORS = new Set([
+  'ERR_INTERNET_DISCONNECTED', 'ERR_NETWORK_CHANGED', 'ERR_NETWORK_IO_SUSPENDED',
+  'ERR_NAME_NOT_RESOLVED', 'ERR_NAME_RESOLUTION_FAILED', 'ERR_DNS_TIMED_OUT',
+  'ERR_TIMED_OUT', 'ERR_CONNECTION_TIMED_OUT', 'ERR_CONNECTION_CLOSED', 'ERR_CONNECTION_RESET',
+  'ERR_CONNECTION_REFUSED', 'ERR_CONNECTION_ABORTED', 'ERR_CONNECTION_FAILED',
+  'ERR_ADDRESS_UNREACHABLE', 'ERR_PROXY_CONNECTION_FAILED', 'ERR_EMPTY_RESPONSE',
+]);
 const MIN_MEETING = { width: 480, height: 360 };
 const args = process.argv.slice(process.defaultApp ? 2 : 1);
 const screenshotIndex = args.indexOf('--screenshot');
@@ -106,7 +115,8 @@ function start() {
     let locale = localization(preferences.current.language, systemLanguages);
     const getLocalization = () => locale;
     const badge = unreadDock(app.dock, () => preferences.current.bounceOnMessage);
-    const permissions = macPermissions(systemPreferences, shell, require('./permissions.node'),
+    const native = require('./permissions.node');
+    const permissions = macPermissions(systemPreferences, shell, native,
       Number(process.getSystemVersion().split('.')[0]), () => desktopCapturer.getSources({
         types: ['window', 'screen'], thumbnailSize: { width: 320, height: 200 },
       }));
@@ -316,9 +326,61 @@ function start() {
     const navigation = wireNavigation(contents, { primary: true });
     watchEmbeddedCall(contents, () => !window.isDestroyed() && window.isVisible()
       && !window.isMinimized() && !callsByOpener.has(contents));
-    async function openChat() {
-      if (requested) return;
+
+    let lastChatAddress = CHAT_ENTRY;
+    let recovery;
+    let retryTimer;
+    let retryDelay = FIRST_RETRY_MS;
+    let rendererGone = false;
+
+    function rememberChatAddress(address, mainFrame = true) {
+      if (mainFrame && isChat(address)) lastChatAddress = address;
+    }
+    contents.on('did-navigate', (_event, address) => rememberChatAddress(address));
+    contents.on('did-navigate-in-page', (_event, address, mainFrame) => rememberChatAddress(address, mainFrame));
+    contents.on('destroyed', () => clearTimeout(retryTimer));
+
+    async function showRecovery(address, automatically) {
+      if (quitting || contents.isDestroyed()) return;
+      clearTimeout(retryTimer);
+      retryTimer = undefined;
+      const failure = { address: isChat(address) ? address : lastChatAddress };
+      recovery = failure;
+      badge.newPage();
+      const retry = automatically ? 'automatic' : 'manual';
+      try {
+        // Keep the fallback in place during retries. A successful navigation replaces it.
+        const current = contents.getURL();
+        if (contents.isCrashed() || !isWelcome(current) || new URL(current).searchParams.get('retry') !== retry) {
+          await contents.loadFile(WELCOME_FILE, { query: { retry } });
+        }
+      } catch (error) {
+        if (error.code !== 'ERR_ABORTED') throw error;
+      }
+      if (!automatically || recovery !== failure || quitting || contents.isDestroyed()) return;
+      retryTimer = setTimeout(() => openChat(failure.address).catch(fail), retryDelay);
+      retryDelay = Math.min(retryDelay * 2, MAX_RETRY_MS);
+    }
+
+    contents.on('did-fail-load', (_event, _code, description, address, mainFrame) => {
+      if (requested || !mainFrame || description === 'ERR_ABORTED'
+          || (!isChat(address) && !isAccount(address) && !isChatPresentation(address))) return;
+      console.warn('ChatDock navigation failed:', description);
+      showRecovery(address, TRANSIENT_NETWORK_ERRORS.has(description)).catch(fail);
+    });
+    contents.on('render-process-gone', (_event, { reason }) => {
+      if (quitting || reason === 'clean-exit') return;
+      console.warn('ChatDock renderer exited:', reason);
+      rendererGone = true;
+      if (!requested) showRecovery(lastChatAddress, false).catch(fail);
+    });
+
+    async function openChat(address = CHAT_ENTRY) {
+      if (requested || quitting || contents.isDestroyed()) return;
+      clearTimeout(retryTimer);
+      retryTimer = undefined;
       requested = true;
+      rendererGone = false;
       navigation.beginSignIn(false);
       let timedOut = false;
       const timeout = setTimeout(() => {
@@ -326,21 +388,37 @@ function start() {
         if (!contents.isDestroyed()) contents.stop();
       }, CONNECTION_TIMEOUT_MS);
       try {
-        await contents.loadURL(CHAT_ENTRY);
+        await contents.loadURL(address);
         if (isChatPresentation(contents.getURL())) {
           navigation.beginSignIn(true);
           await contents.loadURL(SIGN_IN_URL.href);
         }
+        recovery = undefined;
+        retryDelay = FIRST_RETRY_MS;
       } catch (error) {
-        if ((timedOut || error.code !== 'ERR_ABORTED') && !quitting && !contents.isDestroyed()) {
-          badge.newPage();
-          await contents.loadFile(WELCOME_FILE, { query: { retry: '1' } });
+        clearTimeout(timeout);
+        if (timedOut || rendererGone || error.code !== 'ERR_ABORTED') {
+          console.warn('ChatDock navigation failed:', timedOut ? 'ERR_TIMED_OUT' : error.code);
+          await showRecovery(address, !rendererGone && (timedOut || TRANSIENT_NETWORK_ERRORS.has(error.code)));
         }
       } finally {
         clearTimeout(timeout);
         requested = false;
       }
     }
+
+    function reloadChat() {
+      if (requested || quitting || contents.isDestroyed()) return;
+      const address = contents.getURL();
+      if (recovery || !URL.canParse(address) || new URL(address).protocol !== 'https:' || contents.isCrashed()) {
+        openChat(recovery?.address ?? lastChatAddress).catch(fail);
+      } else {
+        contents.reload();
+      }
+    }
+
+    const windowHandle = window.getNativeWindowHandle();
+    native.setReloadButton(windowHandle, locale.strings.reload, reloadChat);
 
     window.on('page-title-updated', event => event.preventDefault());
     window.on('close', event => {
@@ -356,7 +434,10 @@ function start() {
     }
 
     ipcMain.on('welcome:open', event => {
-      if (fromMainPage(event) && isWelcome(event.senderFrame.url)) openChat().catch(fail);
+      if (fromMainPage(event) && isWelcome(event.senderFrame.url)) reloadChat();
+    });
+    ipcMain.on('welcome:online', event => {
+      if (retryTimer && fromMainPage(event) && isWelcome(event.senderFrame.url)) reloadChat();
     });
     ipcMain.handle('welcome:language', event => {
       if (fromMainPage(event) && isWelcome(event.senderFrame.url)) return locale;
@@ -369,6 +450,7 @@ function start() {
     function updateLanguage() {
       locale = localization(preferences.current.language, systemLanguages);
       refreshMenu();
+      if (!window.isDestroyed()) native.setReloadButton(windowHandle, locale.strings.reload);
       for (const candidate of BrowserWindow.getAllWindows()) {
         if (meetingWindows.has(candidate)) candidate.setTitle(locale.strings.callTitle);
       }
@@ -405,10 +487,7 @@ function start() {
         ] },
         { label: labels.window, role: 'window', submenu: [
           { label: labels.show, accelerator: 'Command+Shift+0', click: showWindow },
-          { label: labels.reload, accelerator: 'Command+R', click: () => {
-            if (isWelcome(contents.getURL())) openChat().catch(fail);
-            else contents.reload();
-          } },
+          { id: 'reload-chat', label: labels.reload, accelerator: 'Command+R', click: reloadChat },
           { type: 'separator' },
           { role: 'togglefullscreen', label: labels.fullscreen },
           { role: 'minimize', label: labels.minimize }, { role: 'close', label: labels.close },

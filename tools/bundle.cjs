@@ -66,8 +66,8 @@ function compilePermissions(destination) {
   if (!include) throw new Error('Les en-têtes Node.js sont nécessaires pour compiler les autorisations macOS.');
   run('/usr/bin/xcrun', ['clang', '-arch', arch === 'arm64' ? 'arm64' : 'x86_64',
     '-mmacosx-version-min=12.0', '-fobjc-arc', '-bundle', '-undefined', 'dynamic_lookup', '-I', include,
-    '-framework', 'Foundation', '-framework', 'CoreGraphics', '-framework', 'CoreBluetooth', '-framework', 'IOBluetooth',
-    path.join(__dirname, 'permissions.m'), '-o', destination]);
+    '-framework', 'AppKit', '-framework', 'CoreGraphics', '-framework', 'CoreBluetooth', '-framework', 'IOBluetooth',
+    path.join(__dirname, 'permissions.m'), path.join(__dirname, 'reload-button.m'), '-o', destination]);
 }
 
 function writePermissionDescriptions(plist, resources) {

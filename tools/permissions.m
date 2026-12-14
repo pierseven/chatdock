@@ -4,6 +4,8 @@
 #include <node_api.h>
 #include <stdlib.h>
 
+napi_value SetReloadButton(napi_env env, napi_callback_info info);
+
 typedef struct {
     napi_async_work work;
     napi_deferred completion;
@@ -71,6 +73,7 @@ NAPI_MODULE_INIT() {
         { .utf8name = "requestBluetooth", .method = RequestBluetooth },
         { .utf8name = "screenAccess", .method = ScreenAccess },
         { .utf8name = "requestScreen", .method = RequestScreen },
+        { .utf8name = "setReloadButton", .method = SetReloadButton },
     };
     napi_define_properties(env, exports, sizeof(methods) / sizeof(methods[0]), methods);
     return exports;

@@ -2,7 +2,7 @@
   "name": "chatdock",
   "productName": "ChatDock",
   "bundleIdentifier": "com.dundermifflincapital.chatdock",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "license": "MIT",
   "private": true,
   "main": "desktop/main.cjs",

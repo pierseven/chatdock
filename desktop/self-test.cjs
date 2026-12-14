@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { app } = require('electron');
+const { app, Menu } = require('electron');
 const { CHAT_ORIGIN } = require('./unread.cjs');
 
 async function runSelfTest({ window, profile, showWindow, openChat, chatEntry, accountOrigin }) {
@@ -19,7 +19,7 @@ async function runSelfTest({ window, profile, showWindow, openChat, chatEntry, a
   const embedded = 'https://meet.google.com/test-embedded-call';
   const html = body => new Response('<!doctype html><meta charset="utf-8">' + body,
     { headers: { 'Content-Type': 'text/html' } });
-  profile.protocol.handle('https', request => {
+  function serve(request) {
     if (request.url === chatEntry) return Response.redirect(signIn);
     if (request.url === signIn) return html(`<a href="${inbox}">Continuer</a>`);
     if (request.url === inbox) {
@@ -38,7 +38,8 @@ async function runSelfTest({ window, profile, showWindow, openChat, chatEntry, a
     }
     if (request.url === meeting) return html('<title>Appel de test</title>');
     return new Response(null, { status: 404 });
-  });
+  }
+  profile.protocol.handle('https', serve);
   await openChat();
   assert.equal(contents.getURL(), signIn);
   assert.equal(profile.isPersistent(), true);
@@ -143,7 +144,33 @@ async function runSelfTest({ window, profile, showWindow, openChat, chatEntry, a
   await directMeet.webContents.executeJavaScript('window.onbeforeunload = event => { event.preventDefault(); }; undefined', true);
   directMeet.close();
   await wait(() => directMeet.isDestroyed(), 'Le bouton de fermeture doit fermer la réunion.');
-  console.log('Session, badge et fenêtres d’appel vérifiés.');
+
+  profile.protocol.unhandle('https');
+  // Inject Chromium's ERR_INTERNET_DISCONNECTED without using a live Google connection.
+  const internetDisconnected = -106;
+  assert.equal(profile.protocol.interceptStringProtocol('https', (_request, respond) => {
+    respond({ error: internetDisconnected });
+  }), true);
+  const command = Menu.getApplicationMenu().getMenuItemById('reload-chat');
+  command.click();
+  await wait(() => contents.getURL().includes('welcome.html?retry=automatic'),
+    'Un échec réseau après ouverture doit afficher la page de reconnexion.');
+  await wait(() => contents.executeJavaScript("document.querySelector('[role=status]').textContent.length > 0"),
+    'La page locale doit expliquer le problème.');
+  assert.equal(profile.protocol.uninterceptProtocol('https'), true);
+  profile.protocol.handle('https', serve);
+  await wait(() => contents.getURL() === inbox && app.dock.getBadge() === '7',
+    'Le retour du réseau doit rouvrir la conversation et rétablir son badge.');
+  assert.equal((await profile.cookies.get({ name: 'test_chat' }))[0].value, 'session');
+
+  contents.forcefullyCrashRenderer();
+  await wait(() => contents.getURL().includes('welcome.html?retry=manual'),
+    'L’arrêt du processus d’affichage doit ouvrir la page de secours.');
+  command.click();
+  await wait(() => contents.getURL() === inbox && app.dock.getBadge() === '7',
+    'Actualiser doit restaurer la page avec un nouveau processus d’affichage.');
+
+  console.log('Session, badge, fenêtres d’appel, reconnexion et reprise de l’affichage vérifiés.');
 }
 
 module.exports = { runSelfTest };
