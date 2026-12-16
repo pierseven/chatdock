@@ -1,8 +1,111 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { app, Menu } = require('electron');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { app, BrowserWindow, dialog, Menu, shell } = require('electron');
 const { CHAT_ORIGIN } = require('./unread.cjs');
+
+const attachment = CHAT_ORIGIN + '/test-attachment';
+const redirectedAttachment = CHAT_ORIGIN + '/test-redirected-attachment';
+const externalDownload = 'https://downloads.example/test-file';
+const externalRedirect = CHAT_ORIGIN + '/test-external-redirect';
+const brokenLink = CHAT_ORIGIN + '/test-broken-link';
+const downloadBody = 'ChatDock download test';
+
+async function verifyDownloads(contents, profile, wait, inbox) {
+  const savePath = path.join(app.getPath('userData'), 'test-download.txt');
+
+  async function download(from, openLink, { cancel = false, hidden = false, visible = false } = {}) {
+    let downloadSource;
+    let downloadWindow;
+    let saveDialogParent;
+    let wasVisible;
+    let result;
+    const onDownload = (_event, item, source) => {
+      if (item.getURL() !== attachment) return;
+      downloadSource = source;
+      downloadWindow = BrowserWindow.fromWebContents(source);
+      wasVisible = downloadWindow.isVisible();
+      saveDialogParent = item.getSaveDialogOptions().window;
+      item.setSavePath(savePath);
+      item.once('done', (_event, state) => { result = state; });
+      if (cancel) setImmediate(() => item.cancel());
+    };
+    profile.on('will-download', onDownload);
+    try {
+      await from.executeJavaScript(openLink, true);
+      await wait(() => result, 'Le téléchargement doit se terminer.');
+      assert.equal(result, cancel ? 'cancelled' : 'completed');
+      if (hidden) {
+        assert.equal(wasVisible, false, 'La fenêtre du lien de téléchargement doit rester masquée.');
+        assert.equal(saveDialogParent, BrowserWindow.fromWebContents(from));
+      }
+      if (visible) assert.equal(wasVisible, true);
+      if (!cancel) {
+        assert.equal(await fs.readFile(savePath, 'utf8'), downloadBody);
+        await fs.unlink(savePath);
+      }
+      return downloadSource;
+    } finally {
+      profile.removeListener('will-download', onDownload);
+    }
+  }
+
+  const direct = await download(contents, `location.assign(${JSON.stringify(attachment)})`);
+  assert.equal(direct, contents);
+  assert.equal(contents.getURL(), inbox);
+
+  const clickDownload = "document.querySelector('#download').click()";
+  const popup = await download(contents, clickDownload, { hidden: true });
+  assert.notEqual(popup, contents);
+  await wait(() => popup.isDestroyed(), 'La fenêtre vide doit se fermer après le téléchargement.');
+
+  const cancelled = await download(contents, clickDownload, { cancel: true, hidden: true });
+  assert.notEqual(cancelled, contents);
+  await wait(() => cancelled.isDestroyed(), 'La fenêtre masquée doit se fermer après une annulation.');
+
+  const initiallyBlank = await download(contents, `(() => {
+    const popup = window.open('about:blank');
+    popup.location = ${JSON.stringify(redirectedAttachment)};
+  })()`, { visible: true });
+  assert.notEqual(initiallyBlank, contents);
+  await wait(() => initiallyBlank.isDestroyed(), 'La fenêtre ouverte vide doit se fermer après le téléchargement.');
+
+  let page;
+  contents.once('did-create-window', window => { page = window; });
+  await contents.executeJavaScript(`window.open(${JSON.stringify(inbox)}, '_blank'); undefined`, true);
+  await wait(() => page?.webContents.getURL() === inbox && page.isVisible(), 'La fenêtre secondaire doit afficher sa page.');
+  assert.equal(await download(page.webContents, `location.assign(${JSON.stringify(attachment)})`), page.webContents);
+  assert.equal(page.isDestroyed(), false, 'Une fenêtre avec du contenu doit rester ouverte.');
+  page.close();
+
+  let forwarded;
+  let forwardedPopup;
+  const originalOpenExternal = shell.openExternal;
+  shell.openExternal = async address => { forwarded = address; };
+  try {
+    contents.once('did-create-window', window => { forwardedPopup = window; });
+    await contents.executeJavaScript(`window.open(${JSON.stringify(externalRedirect)}, '_blank'); undefined`, true);
+    await wait(() => forwarded === externalDownload, 'Le lien doit être transmis au navigateur.');
+    await wait(() => forwardedPopup?.isDestroyed(), 'La fenêtre vide doit se fermer après le transfert au navigateur.');
+  } finally {
+    shell.openExternal = originalOpenExternal;
+  }
+
+  let failedPopup;
+  let alertParent;
+  const originalShowMessageBox = dialog.showMessageBox;
+  dialog.showMessageBox = async parent => { alertParent = parent; };
+  try {
+    contents.once('did-create-window', window => { failedPopup = window; });
+    await contents.executeJavaScript(`window.open(${JSON.stringify(brokenLink)}, '_blank'); undefined`, true);
+    await wait(() => failedPopup?.isDestroyed(), 'Une erreur réseau doit fermer la fenêtre masquée.');
+    assert.equal(alertParent, BrowserWindow.fromWebContents(contents));
+  } finally {
+    dialog.showMessageBox = originalShowMessageBox;
+  }
+}
 
 async function runSelfTest({ window, profile, showWindow, openChat, chatEntry, accountOrigin }) {
   const contents = window.webContents;
@@ -23,7 +126,8 @@ async function runSelfTest({ window, profile, showWindow, openChat, chatEntry, a
     if (request.url === chatEntry) return Response.redirect(signIn);
     if (request.url === signIn) return html(`<a href="${inbox}">Continuer</a>`);
     if (request.url === inbox) {
-      return html('<div class="TeR7uc">2</div><div class="TeR7uc">5</div><div class="TeR7uc eLNT1d">20</div>');
+      return html(`<div class="TeR7uc">2</div><div class="TeR7uc">5</div><div class="TeR7uc eLNT1d">20</div>
+        <a id="download" href="${attachment}" target="_blank">Télécharger</a>`);
     }
     if (request.url === embedded) {
       return html(`<div jscontroller="GVzwQd"><button disabled>Open call</button></div><script>
@@ -37,6 +141,12 @@ async function runSelfTest({ window, profile, showWindow, openChat, chatEntry, a
       </script>`);
     }
     if (request.url === meeting) return html('<title>Appel de test</title>');
+    if (request.url === attachment) return new Response(downloadBody, { headers: {
+      'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="test.txt"',
+    } });
+    if (request.url === redirectedAttachment) return Response.redirect(attachment);
+    if (request.url === externalRedirect) return Response.redirect(externalDownload);
+    if (request.url === brokenLink) return Response.error();
     return new Response(null, { status: 404 });
   }
   profile.protocol.handle('https', serve);
@@ -59,6 +169,8 @@ async function runSelfTest({ window, profile, showWindow, openChat, chatEntry, a
   assert.equal((await profile.cookies.get({ name: 'test_chat' }))[0].value, 'session');
   await contents.executeJavaScript("document.querySelectorAll('.TeR7uc').forEach(node => node.remove())");
   await wait(() => app.dock.getBadge() === '', 'Le badge doit disparaître après la lecture.');
+
+  await verifyDownloads(contents, profile, wait, inbox);
 
   let call;
   contents.once('did-create-window', popup => { call = popup; });
@@ -170,7 +282,7 @@ async function runSelfTest({ window, profile, showWindow, openChat, chatEntry, a
   await wait(() => contents.getURL() === inbox && app.dock.getBadge() === '7',
     'Actualiser doit restaurer la page avec un nouveau processus d’affichage.');
 
-  console.log('Session, badge, fenêtres d’appel, reconnexion et reprise de l’affichage vérifiés.');
+  console.log('Session, badge, téléchargements, fenêtres d’appel, reconnexion et reprise de l’affichage vérifiés.');
 }
 
 module.exports = { runSelfTest };
