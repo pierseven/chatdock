@@ -63,7 +63,7 @@ async function verifyLocalAssets(repository, arch) {
   const zip = path.join(directory, names.zip);
 
   const requirement = `anchor apple generic and certificate leaf[subject.OU] = "${chatdockSigning.teamID}"`;
-  run('/usr/bin/codesign', ['--verify', '--strict', '-R', requirement, dmg]);
+  run('/usr/bin/codesign', ['--verify', '--strict', `-R=${requirement}`, dmg]);
   run('/usr/bin/xcrun', ['stapler', 'validate', dmg]);
   run('/usr/sbin/spctl', ['--assess', '--type', 'open', '--context', 'context:primary-signature', dmg]);
   run('/usr/bin/hdiutil', ['verify', dmg]);
