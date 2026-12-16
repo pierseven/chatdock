@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { app, BrowserWindow, dialog, Menu, shell } = require('electron');
+const { app, BrowserWindow, dialog, Menu, session, shell } = require('electron');
 const { CHAT_ORIGIN } = require('./unread.cjs');
 
 const attachment = CHAT_ORIGIN + '/test-attachment';
@@ -283,6 +283,88 @@ async function runSelfTest({ window, profile, showWindow, openChat, chatEntry, a
     'Actualiser doit restaurer la page avec un nouveau processus d’affichage.');
 
   console.log('Session, badge, téléchargements, fenêtres d’appel, reconnexion et reprise de l’affichage vérifiés.');
+  await verifyFeedback(profile, wait, html);
+}
+
+async function verifyFeedback(chatProfile, wait, html) {
+  const menu = Menu.getApplicationMenu();
+  const report = menu.getMenuItemById('report-issue');
+  assert.ok(menu.getMenuItemById('version-history'));
+  const config = require('./feedback-config.cjs');
+  if (!config.enabled) {
+    assert.equal(report, null);
+    return;
+  }
+  assert.ok(report);
+  assert.ok(menu.getMenuItemById('suggest-feature'));
+
+  const supportProfile = session.fromPartition('persist:chatdock-support');
+  const originalDialog = dialog.showMessageBox;
+  const originalBrowser = shell.openExternal;
+  const browserUrls = [];
+  let pageStatus = 200;
+  let dialogCalls = 0;
+  let requests = 0;
+  const path = new URL(config.supportUrl).pathname;
+  supportProfile.protocol.handle('https', request => {
+    requests++;
+    assert.equal(new URL(request.url).pathname, path);
+    if (pageStatus !== 200) return new Response('Unavailable', { status: pageStatus });
+    return html('<a target="_blank" href="/support.html">Browser fallback</a>');
+  });
+  dialog.showMessageBox = async () => {
+    dialogCalls++;
+    return { response: 1 };
+  };
+  shell.openExternal = async url => { browserUrls.push(new URL(url)); };
+
+  const supportWindow = () => BrowserWindow.getAllWindows().find(candidate =>
+    candidate.webContents.session === supportProfile && candidate.isVisible());
+  try {
+    await report.click();
+    if (config.supportPresentation === 'browser') {
+      await wait(() => browserUrls.length === 1, 'Le signalement doit ouvrir le navigateur.');
+      assert.match(browserUrls[0].hash, /(?:^#|&)arch=(arm64|x86_64)(?:&|$)/);
+      assert.equal(requests, 0);
+      assert.equal(dialogCalls, 0);
+      return;
+    }
+    await wait(supportWindow, 'Le signalement doit ouvrir sa fenêtre.');
+    const support = supportWindow();
+    const contents = support.webContents;
+    assert.notEqual(contents.session, chatProfile);
+    assert.notEqual(contents.session, session.defaultSession);
+    assert.deepEqual(await contents.session.cookies.get({ name: 'test_chat' }), []);
+    assert.deepEqual(contents.session.getPreloadScripts(), []);
+    const preferences = contents.getLastWebPreferences();
+    assert.equal(preferences.sandbox, true);
+    assert.equal(preferences.contextIsolation, true);
+    assert.equal(preferences.nodeIntegration, false);
+    const address = new URL(contents.getURL());
+    assert.match(address.hash, /(?:^#|&)arch=(arm64|x86_64)(?:&|$)/);
+    assert.deepEqual([...address.searchParams.keys()], ['compose', 'lang', 'view']);
+    assert.equal(dialogCalls, 0);
+
+    await contents.executeJavaScript("document.querySelector('a').click()", true);
+    await wait(() => browserUrls.length === 1, 'Le lien de repli doit ouvrir le navigateur.');
+    assert.equal(browserUrls[0].hash, new URL(contents.getURL()).hash);
+    assert.equal(browserUrls[0].searchParams.has('view'), false);
+    assert.equal(browserUrls[0].searchParams.get('compose'), 'manual');
+    support.destroy();
+
+    pageStatus = 503;
+    await report.click();
+    await wait(() => browserUrls.length === 2, 'Un échec de la page doit ouvrir le navigateur.');
+    assert.equal(browserUrls[1].hash, address.hash);
+    assert.equal(dialogCalls, 0);
+    assert.equal(supportWindow(), undefined);
+    console.log('Ouverture directe du support, préremplissage, isolation et repli navigateur vérifiés.');
+  } finally {
+    supportWindow()?.destroy();
+    dialog.showMessageBox = originalDialog;
+    shell.openExternal = originalBrowser;
+    supportProfile.protocol.unhandle('https');
+  }
 }
 
 module.exports = { runSelfTest };

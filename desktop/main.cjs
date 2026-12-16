@@ -16,6 +16,8 @@ const { watchEmbeddedCall } = require('./embedded-call.cjs');
 const { settingsWindow } = require('./settings-window.cjs');
 const { followDockAppearance } = require('./dock-appearance.cjs');
 const { startUpdates } = require('./updates.cjs');
+const { feedbackMenu } = require('./feedback.cjs');
+const feedbackConfig = require('./feedback-config.cjs');
 const { contributorBuild, updateRepository } = require('../package.json');
 
 const ACCOUNT_ORIGIN = 'https://accounts.google.com';
@@ -550,6 +552,10 @@ function start() {
       autoUpdater.on('before-quit-for-update', () => { quitting = true; });
     }
 
+    const helpMenu = feedbackMenu(feedbackConfig, {
+      getLocalization, getMainWindow: () => window, isQuitting: () => quitting,
+    });
+
     function refreshMenu() {
       const labels = locale.strings;
       Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -577,6 +583,7 @@ function start() {
           { role: 'togglefullscreen', label: labels.fullscreen },
           { role: 'minimize', label: labels.minimize }, { role: 'close', label: labels.close },
         ] },
+        helpMenu(labels),
       ]));
     }
     refreshMenu();

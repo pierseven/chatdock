@@ -40,7 +40,7 @@ ChatDock checks for updates automatically. Use **ChatDock â†’ Check for Updatesâ
 
 ## Privacy
 
-ChatDock has no account, no analytics and no tracking. Your messages go directly between your Mac and Google, and your session is stored only on your Mac. Read the full [privacy policy](https://pierseven.app/privacy.html).
+Your messages go directly between your Mac and Google, and your Google session is stored only on your Mac. ChatDock does not add analytics to the chat window. If you choose to contact support or suggest a feature, that interaction is handled separately by UserJot. Read the full [privacy policy](https://pierseven.app/privacy.html).
 
 ## Troubleshooting
 
