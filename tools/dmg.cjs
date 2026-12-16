@@ -8,6 +8,7 @@ const { assemble } = require('./bundle.cjs');
 const { archiveBundle, notarizeArtifact } = require('./distribution.cjs');
 const { isUpdateRepository } = require('../desktop/updates.cjs');
 const { signingConfig } = require('./signing-config.cjs');
+const { githubReleaseAssets } = require('./github-release.cjs');
 const { productName, version, bundleIdentifier } = require('../package.json');
 
 const root = path.resolve(__dirname, '..');
@@ -28,11 +29,10 @@ async function createDiskImage() {
   if (notarize && !profile) throw new Error('Indiquez le profil de notarisation dans signing.local.json ou CHATDOCK_NOTARY_PROFILE.');
   const kind = release ? 'release' : 'apple-development';
   const prefix = `${productName}-${version}-darwin-${process.arch}`;
-  const name = githubAssets
-    ? `${productName}-${version}-${process.arch}.dmg`
-    : `${prefix}-${notarize ? 'notarized' : kind}.dmg`;
-  const archive = `${prefix}.zip`;
-  const outputDirectory = githubAssets ? path.join(dist, `${prefix}-github`) : dist;
+  const github = githubReleaseAssets(process.arch);
+  const name = githubAssets ? github.dmg : `${prefix}-${notarize ? 'notarized' : kind}.dmg`;
+  const { zip: archive } = github;
+  const outputDirectory = githubAssets ? path.join(dist, github.directory) : dist;
   if (githubAssets && fs.existsSync(outputDirectory)) {
     throw new Error(`Des fichiers de publication existent déjà dans ${outputDirectory}. Déplacez-les avant de reconstruire cette version.`);
   }

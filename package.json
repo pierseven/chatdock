@@ -21,6 +21,7 @@
     "dmg": "node tools/dmg.cjs",
     "dmg:release": "node tools/dmg.cjs --release",
     "dmg:notarize": "node tools/dmg.cjs --notarize",
-    "release:github-assets": "node tools/dmg.cjs --github-assets"
+    "release:github-assets": "node tools/dmg.cjs --github-assets",
+    "release:github": "node tools/github-release.cjs"
   }
 }

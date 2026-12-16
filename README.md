@@ -98,7 +98,7 @@ The official development and distribution builds share the bundle identifier in 
 | `npm run dmg:notarize` | Signs the app and DMG, submits the DMG to Apple, then staples and validates the accepted ticket. |
 | `npm run release:github-assets` | Prepares the notarized installer DMG and the update ZIP for a public GitHub Release. |
 
-Release artifacts go in `dist/`. See the [GitHub Releases instructions](SIGNING.md#prepare-a-github-release) for the repository setting and the files to attach. Attach the installer as `ChatDock-arm64.dmg`, without a version number, so the download link on the website and in this README always points to the latest release. Install the DMG on an Apple silicon Mac before publishing it.
+Release artifacts go in `dist/`. See the [GitHub Releases instructions](SIGNING.md#prepare-a-github-release) for the repository setting and the files to attach. The release command verifies and publishes the installer as `ChatDock-arm64.dmg`. The website and this README link directly to that file on the latest release. Install the DMG on an Apple silicon Mac before publishing it.
 
 To use the optional launcher, install Rust and Cargo, install the signed development build with `npm run bundle`, then run `cargo run --offline` from the project root.
 
