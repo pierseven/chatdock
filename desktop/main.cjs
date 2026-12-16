@@ -82,9 +82,10 @@ function isWelcome(address) {
   return address.split(/[?#]/, 1)[0] === pathToFileURL(WELCOME_FILE).href;
 }
 
-function openExternal(address) {
+function openExternal(address, onOpened, onFailed) {
   const destination = externalDestination(address);
-  if (destination) shell.openExternal(destination).catch(() => {});
+  if (destination) shell.openExternal(destination).then(onOpened, onFailed).catch(() => {});
+  else onFailed?.();
 }
 
 function start() {
@@ -125,6 +126,25 @@ function start() {
     profile.setUserAgent(profile.getUserAgent().replace(/\s+(?:Electron|ChatDock|fil-chat)\/[^\s]+/gi, ''));
     const callsByOpener = new WeakMap();
     const meetingWindows = new WeakSet();
+    const emptyPopups = new WeakMap();
+
+    function closeEmptyPopup(contents) {
+      const entry = emptyPopups.get(contents);
+      if (entry && entry.downloads === 0 && !entry.popup.isDestroyed()) entry.popup.close();
+    }
+
+    profile.on('will-download', (_event, item, contents) => {
+      const entry = emptyPopups.get(contents);
+      if (!entry) return;
+      entry.downloads++;
+      entry.prepareDownload?.(item);
+      // Keep the popup alive while Electron uses it for the save dialog and the download.
+      item.once('done', () => {
+        entry.downloads--;
+        closeEmptyPopup(contents);
+      });
+    });
+
     const { attachBluetooth, prepareCall } = configureCalls(profile, preferences, permissions, {
       callForOpener: contents => callsByOpener.get(contents),
       getLocalization,
@@ -228,6 +248,67 @@ function start() {
       });
     }
 
+    function showDialogParent(opener) {
+      const parent = (opener.isDestroyed() ? null : BrowserWindow.fromWebContents(opener)) ?? window;
+      if (parent.isMinimized()) parent.restore();
+      if (!parent.isVisible()) parent.show();
+      return parent;
+    }
+
+    function trackPopup(popup, opener, deferShowing) {
+      const contents = popup.webContents;
+      const entry = { popup, downloads: 0 };
+      emptyPopups.set(contents, entry);
+      contents.on('did-frame-navigate', function forgetPopup(_event, address, _code, _status, mainFrame) {
+        if (!address || address === 'about:blank' || (deferShowing && !mainFrame)) return;
+        emptyPopups.delete(contents);
+        contents.removeListener('did-frame-navigate', forgetPopup);
+      });
+      if (!deferShowing) return;
+
+      function showPopup() {
+        clearTimeout(timeout);
+        if (!quitting && !popup.isVisible()) popup.show();
+      }
+
+      function reportFailure() {
+        if (quitting || entry.downloads || popup.isDestroyed()) return;
+        popup.destroy();
+        dialog.showMessageBox(showDialogParent(opener), {
+          type: 'warning', message: locale.strings.linkOpenError, buttons: [locale.strings.ok],
+        }).catch(() => {});
+      }
+
+      const timeout = setTimeout(() => {
+        if (emptyPopups.has(contents) && !contents.isLoadingMainFrame()) {
+          reportFailure();
+        } else {
+          popup.setTitle(locale.strings.openingLink);
+          showPopup();
+        }
+      }, CONNECTION_TIMEOUT_MS);
+      popup.once('closed', () => clearTimeout(timeout));
+      contents.on('dom-ready', function showPage() {
+        if (emptyPopups.has(contents)) return;
+        contents.removeListener('dom-ready', showPage);
+        showPopup();
+      });
+      entry.navigationFailed = reportFailure;
+      contents.on('did-fail-load', (_event, _code, description, _address, mainFrame) => {
+        if (mainFrame && description !== 'ERR_ABORTED' && emptyPopups.has(contents)) reportFailure();
+      });
+      contents.on('render-process-gone', () => {
+        if (!popup.isVisible() || emptyPopups.has(contents)) reportFailure();
+      });
+      entry.prepareDownload = item => {
+        clearTimeout(timeout);
+        if (!popup.isVisible()) {
+          // Attach Electron’s native save sheet to the visible window that opened the link.
+          item.setSaveDialogOptions({ ...item.getSaveDialogOptions(), window: showDialogParent(opener) });
+        }
+      };
+    }
+
     function wireNavigation(contents, { primary = false, initialUrl = '' } = {}) {
       let signingIn = isAccount(initialUrl);
       function allowNavigation(event) {
@@ -247,7 +328,7 @@ function start() {
         if (primary && requested && isChatPresentation(address)) return;
         if (signingIn && URL.canParse(address) && new URL(address).protocol === 'https:') return;
         event.preventDefault();
-        openExternal(address);
+        openExternal(address, () => closeEmptyPopup(contents), () => emptyPopups.get(contents)?.navigationFailed?.());
       }
 
       attachBluetooth(contents);
@@ -281,7 +362,7 @@ function start() {
           return {
             action: 'allow',
             outlivesOpener: meeting,
-            overrideBrowserWindowOptions: meeting ? meetingOptions() : { title: 'ChatDock', webPreferences },
+            overrideBrowserWindowOptions: meeting ? meetingOptions() : { show: false, title: 'ChatDock', webPreferences },
           };
         }
         const target = externalDestination(url);
@@ -301,10 +382,14 @@ function start() {
           manageMeeting(popup);
           if (isChat(callContext(contents))) rememberCall(contents, popup);
         }
-        popup.webContents.on('did-navigate', (_event, address) => {
+        const popupContents = popup.webContents;
+        if (!meetingWindows.has(popup)) {
+          trackPopup(popup, contents, isChat(details.url) || isAccount(details.url));
+        }
+        popupContents.on('did-navigate', (_event, address) => {
           if (isCallPage(address) && !isChat(address)) manageMeeting(popup);
         });
-        wireNavigation(popup.webContents, { initialUrl: details.url });
+        wireNavigation(popupContents, { initialUrl: details.url });
       });
       return {
         beginSignIn(value) { signingIn = value; },

@@ -169,6 +169,8 @@ const TEXT = {
     'Tieni aperte le conversazioni in background e vedi i messaggi non letti nel Dock.',
   ],
   openingChat: ['Ouverture de Google Chat…', 'Opening Google Chat…', 'Abriendo Google Chat…', 'Apertura di Google Chat…'],
+  openingLink: ['Ouverture du lien…', 'Opening link…', 'Abriendo enlace…', 'Apertura del link…'],
+  linkOpenError: ['Impossible d’ouvrir ce lien. Réessayez.', 'Could not open this link. Try again.', 'No se pudo abrir este enlace. Inténtalo de nuevo.', 'Impossibile aprire il link. Riprova.'],
   reconnectingChat: [
     'Connexion à Google Chat interrompue. Reconnexion automatique en cours…',
     'Connection to Google Chat lost. Trying to reconnect…',
